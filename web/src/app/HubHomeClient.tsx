@@ -124,7 +124,7 @@ export default function HubHomeClient({
   };
 
   const waDigits = cleanDigits(site.whatsapp_number);
-  const primaryLiveModule = modules.find((m) => m.status === "live" && m.app_url);
+  const liveModules = modules.filter((m) => m.status === "live" && m.app_url);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -191,20 +191,25 @@ export default function HubHomeClient({
               Simple, Reliable Software Built for Factories &amp; Growing Businesses
             </h1>
             <p className="text-slate-300 text-base sm:text-lg max-w-2xl">
-              Start immediately with <strong>MR Store Manager</strong> for factory godowns, QR issues &amp; CA MIS — or tell us what custom workflow, HR, or billing module your team needs.
+              Start immediately with <strong>MR Store Manager</strong> for factory godowns, QR issues &amp; CA MIS, or <strong>Mbison HR &amp; Attendance</strong> for biometric punches, shifts, leave &amp; payroll.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
-              {primaryLiveModule?.app_url && (
+              {liveModules.map((mod, idx) => (
                 <a
-                  href={primaryLiveModule.app_url}
+                  key={mod.slug}
+                  href={mod.app_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm"
+                  className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm ${
+                    idx === 0
+                      ? "bg-blue-600 hover:bg-blue-500 text-white"
+                      : "bg-indigo-600 hover:bg-indigo-500 text-white"
+                  }`}
                 >
-                  Launch {primaryLiveModule.name}
+                  Launch {mod.name}
                   <ArrowRight className="w-4 h-4" />
                 </a>
-              )}
+              ))}
               <a
                 href="#request-form"
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20"
