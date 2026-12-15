@@ -73,6 +73,7 @@ type App struct {
 	log              *slog.Logger
 	site             SiteConfig
 	mrStoreAppURL    string
+	hrAppURL         string
 	jwtSecret        []byte
 	maxAdminSessions int
 }
@@ -137,7 +138,8 @@ func main() {
 	app := &App{
 		db:               pool,
 		log:              log,
-		mrStoreAppURL:    strings.TrimSpace(os.Getenv("MR_STORE_APP_URL")),
+		mrStoreAppURL:    envOr("MR_STORE_APP_URL", strings.TrimSpace(os.Getenv("STORE_URL"))),
+		hrAppURL:         envOr("HR_APP_URL", strings.TrimSpace(os.Getenv("HR_URL"))),
 		jwtSecret:        []byte(secret),
 		maxAdminSessions: maxSess,
 		site: SiteConfig{
@@ -304,6 +306,10 @@ func (a *App) handlePublicBootstrap(w http.ResponseWriter, r *http.Request) {
 			u := a.mrStoreAppURL
 			m.AppURL = &u
 		}
+		if m.Slug == "hr-payroll" && a.hrAppURL != "" {
+			u := a.hrAppURL
+			m.AppURL = &u
+		}
 		mods = append(mods, m)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -454,7 +460,6 @@ func (a *App) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Enforce max concurrent admin sessions (evict oldest beyond limit)
 	rows, err := tx.Query(r.Context(), `
 		SELECT id
 		FROM hub_admin_sessions
@@ -907,8 +912,6 @@ func newIPRateLimiter(limit int, window time.Duration) *ipRateLimiter {
 		hits:   make(map[string][]time.Time),
 	}
 
-	// Background sweeper: evict IPs with no hits inside the current window,
-	// and trim stale timestamps from the rest so the map stays bounded.
 	go func() {
 		ticker := time.NewTicker(window)
 		defer ticker.Stop()
@@ -955,8 +958,6 @@ func (l *ipRateLimiter) Allow(ip string) bool {
 	return true
 }
 
-// Middleware wraps an http.Handler and enforces the limiter's policy per client IP.
-// Returns a 429 with Retry-After and the standard error envelope on rejection.
 func (l *ipRateLimiter) Middleware(code, msg string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
